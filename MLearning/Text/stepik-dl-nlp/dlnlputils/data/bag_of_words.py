@@ -127,6 +127,39 @@ def composition_texts(vectors, model):
     actual_variance = float(model.explained_variance_ratio_.sum())
 
     return sp.csr_matrix(result), actual_variance, model
+
+def resolve_winsorize_bounds(func):
+    """
+    Декоратор: вычисляет нижнюю и верхнюю границы перцентилей по матрице vectors,
+    если lower_bounds или upper_bounds не были переданы при вызове.
+    """
+    @functools.wraps(func)
+    def wrapper(vectors, lower_bounds=None, upper_bounds=None, lower_q=1.0, upper_q=99.0, **kwargs):
+        if lower_bounds is None or upper_bounds is None:
+            dense = vectors.toarray() if sp.issparse(vectors) else vectors
+            
+            if lower_bounds is None:
+                lower_bounds = np.percentile(dense, lower_q, axis=0)
+            if upper_bounds is None:
+                upper_bounds = np.percentile(dense, upper_q, axis=0)
+                
+        return func(vectors, lower_bounds=lower_bounds, upper_bounds=upper_bounds, **kwargs)
+    return wrapper
+
+@resolve_winsorize_bounds
+def winsorize_vectors(vectors, lower_bounds, upper_bounds):
+    """
+    Выполняет поколоночную винсоризацию (обрезание выбросов) по заданным границам.
+    Возвращает очищенную матрицу и кортеж использованных границ (lower_bounds, upper_bounds).
+    """
+    is_sparse = sp.issparse(vectors)
+    dense = vectors.toarray() if is_sparse else vectors.copy()
+    
+    # Ограничиваем значения строго в пределах [lower_bounds, upper_bounds]
+    winsorized = np.clip(dense, lower_bounds, upper_bounds)
+    
+    result = sp.csr_matrix(winsorized) if is_sparse else winsorized
+    return result, (lower_bounds, upper_bounds)    
     
 class SparseFeaturesDataset(Dataset):
     def __init__(self, features, targets):
