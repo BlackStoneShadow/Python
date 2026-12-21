@@ -117,7 +117,7 @@ def train_eval_loop(model, train_dataset, val_dataset, criterion,
 
                 optimizer.step()
 
-                mean_train_loss += float(loss)
+                mean_train_loss += loss.item()
                 train_batches_n += 1
 
             mean_train_loss /= train_batches_n
@@ -142,7 +142,7 @@ def train_eval_loop(model, train_dataset, val_dataset, criterion,
                     pred = model(batch_x)
                     loss = criterion(pred, batch_y)
 
-                    mean_val_loss += float(loss)
+                    mean_val_loss += loss.item()
                     val_batches_n += 1
 
             mean_val_loss /= val_batches_n

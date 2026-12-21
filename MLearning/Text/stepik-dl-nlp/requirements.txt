@@ -16,7 +16,7 @@ seaborn
 ipykernel
 ipython
 pyconll
-gensim==3.8.1
+gensim
 wget
 livelossplot==0.5.3
 notebook
